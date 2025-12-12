@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthyFood AI - Your Personal Nutrition Guide</title>
+    <meta name="description"
+        content="AI-powered nutrition app that links symptoms to health risks and provides personalized Indian diet plans with real-time meal feedback">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- TensorFlow.js for AI Food Recognition -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0/dist/mobilenet.min.js"></script>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar" id="navbar">
+        <div class="container nav-container">
+            <div class="logo">
+                <span class="logo-icon">🥗</span>
+                <span class="logo-text">HealthyFood<span class="ai-badge">AI</span></span>
+            </div>
+            <div class="nav-links">
+                <a href="#home" class="nav-link active" data-section="home">Home</a>
+                <a href="#symptom-checker" class="nav-link" data-section="symptom-checker">Symptom Checker</a>
+                <a href="#diet-plan" class="nav-link" data-section="diet-plan">Diet Plan</a>
+                <a href="#meal-feedback" class="nav-link" data-section="meal-feedback">Meal Feedback</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="section hero-section active">
+        <div class="hero-background">
+            <div class="gradient-orb orb-1"></div>
+            <div class="gradient-orb orb-2"></div>
+            <div class="gradient-orb orb-3"></div>
+        </div>
+        <div class="container hero-container">
+            <div class="hero-content">
+                <h1 class="hero-title">
+                    Your AI-Powered
+                    <span class="gradient-text">Nutrition Guide</span>
+                </h1>
+                <p class="hero-subtitle">
+                    Link symptoms to health risks, get personalized Indian diet plans,
+                    and receive real-time meal feedback—all powered by AI
+                </p>
+                <div class="hero-buttons">
+                    <button class="btn btn-primary" onclick="navigateToSection('symptom-checker')">
+                        <span>Check Your Symptoms</span>
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                            <path d="M7.5 15L12.5 10L7.5 5" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </button>
+                    <button class="btn btn-secondary" onclick="navigateToSection('diet-plan')">
+                        <span>Get Diet Plan</span>
+                    </button>
+                </div>
+                <div class="hero-features">
+                    <div class="feature-badge">
+                        <span class="feature-icon">🎯</span>
+                        <span>No Medical Expertise Required</span>
+                    </div>
+                    <div class="feature-badge">
+                        <span class="feature-icon">📱</span>
+                        <span>No Manual Logging</span>
+                    </div>
+                    <div class="feature-badge">
+                        <span class="feature-icon">🇮🇳</span>
+                        <span>Indian Diet Plans</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Symptom Checker Section -->
+    <section id="symptom-checker" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Symptom Checker</h2>
+                <p class="section-subtitle">Tell us what you're experiencing, and we'll identify potential health risks
+                </p>
+            </div>
+
+            <div class="symptom-checker-container">
+                <div class="symptom-input-card card">
+                    <h3>Tell Us About Your Symptoms</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                        Describe what you're experiencing and we'll recommend foods to help you feel better
+                    </p>
+
+                    <div class="form-group">
+                        <label for="symptomText">Describe Your Symptoms & Health Concerns</label>
+                        <textarea id="symptomText" class="textarea-field" rows="5"
+                            placeholder="Example: I feel tired all the time, have frequent headaches, and my digestion is not good. I also want to improve my immunity and energy levels."></textarea>
+                    </div>
+
+                    <div style="margin: 1.5rem 0;">
+                        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.75rem;">
+                            Or select common symptoms:
+                        </p>
+                        <div class="symptom-grid" id="symptomGrid">
+                            <!-- Symptoms will be dynamically added -->
+                        </div>
+                    </div>
+
+                    <div class="custom-symptom-input">
+                        <input type="text" id="customSymptom" placeholder="Add custom symptom..." class="input-field">
+                        <button class="btn btn-small" onclick="addCustomSymptom()">Add</button>
+                    </div>
+                    <button class="btn btn-primary full-width" onclick="analyzeSymptoms()">
+                        <span>Get Food Recommendations</span>
+                    </button>
+                </div>
+
+                <div class="results-card card" id="symptomResults" style="display: none;">
+                    <h3>Food Recommendations</h3>
+                    <div id="riskAssessment"></div>
+                    <div id="recommendedActions"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Diet Plan Section -->
+    <section id="diet-plan" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Personalized Diet Plan</h2>
+                <p class="section-subtitle">Get a customized Indian diet plan based on your health profile</p>
+            </div>
+
+            <div class="diet-plan-container">
+                <div class="profile-card card">
+                    <h3>Your Health Profile</h3>
+                    <form id="healthProfileForm">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="age">Age</label>
+                                <input type="number" id="age" class="input-field" placeholder="Enter your age" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="gender">Gender</label>
+                                <select id="gender" class="input-field" required>
+                                    <option value="">Select gender</option>
+                                    <option value="male">Male</option>
+                                    <option value="female">Female</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="height">Height (cm)</label>
+                                <input type="number" id="height" class="input-field" placeholder="Enter height"
+                                    required>
+                            </div>
+                            <div class="form-group">
+                                <label for="weight">Weight (kg)</label>
+                                <input type="number" id="weight" class="input-field" placeholder="Enter weight"
+                                    required>
+                            </div>
+                            <div class="form-group">
+                                <label for="activityLevel">Activity Level</label>
+                                <select id="activityLevel" class="input-field" required>
+                                    <option value="">Select activity level</option>
+                                    <option value="sedentary">Sedentary</option>
+                                    <option value="light">Lightly Active</option>
+                                    <option value="moderate">Moderately Active</option>
+                                    <option value="very">Very Active</option>
+                                    <option value="extra">Extra Active</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="dietaryPreference">Dietary Preference</label>
+                                <select id="dietaryPreference" class="input-field" required>
+                                    <option value="">Select preference</option>
+                                    <option value="vegetarian">Vegetarian</option>
+                                    <option value="non-vegetarian">Non-Vegetarian</option>
+                                    <option value="vegan">Vegan</option>
+                                    <option value="eggetarian">Eggetarian</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="healthCondition">Describe Your Health Condition or Dietary Needs
+                                (Optional)</label>
+                            <textarea id="healthCondition" class="textarea-field" rows="3"
+                                placeholder="Example: I have diabetes and high blood pressure, I need to control my sugar levels and reduce salt intake. OR I want to lose weight but also build muscle."></textarea>
+                            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.5rem;">
+                                Our AI will analyze your condition and suggest the most appropriate diet plan
+                            </p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="healthGoal">Health Goal</label>
+                            <select id="healthGoal" class="input-field" required>
+                                <option value="">Select your goal</option>
+                                <option value="weight-loss">Weight Loss</option>
+                                <option value="weight-gain">Weight Gain</option>
+                                <option value="muscle-gain">Muscle Gain</option>
+                                <option value="maintenance">Maintenance</option>
+                                <option value="diabetes">Diabetes Management</option>
+                                <option value="heart-health">Heart Health</option>
+                                <option value="digestive">Digestive Health</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary full-width">
+                            <span>Generate Diet Plan</span>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="diet-plan-results card" id="dietPlanResults" style="display: none;">
+                    <h3>Your Personalized Diet Plan</h3>
+                    <div id="dietPlanContent"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Meal Feedback Section -->
+    <section id="meal-feedback" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Real-Time Meal Feedback</h2>
+                <p class="section-subtitle">Get instant AI-powered feedback on your meals</p>
+            </div>
+
+            <div class="meal-feedback-container">
+                <div class="meal-input-card card">
+                    <h3>Describe Your Meal</h3>
+                    <div class="meal-input-methods">
+                        <div class="input-method active" data-method="text">
+                            <span class="method-icon">✍️</span>
+                            <span>Text Description</span>
+                        </div>
+                        <div class="input-method" data-method="photo">
+                            <span class="method-icon">📷</span>
+                            <span>Upload Photo</span>
+                        </div>
+                        <div class="input-method" data-method="voice">
+                            <span class="method-icon">🎤</span>
+                            <span>Voice Input</span>
+                        </div>
+                    </div>
+
+                    <div id="textInputMethod" class="input-method-content">
+                        <textarea id="mealDescription" class="textarea-field" rows="4"
+                            placeholder="Describe your meal (e.g., 2 rotis, dal, rice, paneer curry, salad)"></textarea>
+                        <div class="meal-details-grid">
+                            <div class="form-group">
+                                <label for="mealType">Meal Type</label>
+                                <select id="mealType" class="input-field">
+                                    <option value="breakfast">Breakfast</option>
+                                    <option value="lunch">Lunch</option>
+                                    <option value="dinner">Dinner</option>
+                                    <option value="snack">Snack</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="portionSize">Portion Size</label>
+                                <select id="portionSize" class="input-field">
+                                    <option value="small">Small</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="large">Large</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary full-width" onclick="analyzeMeal()">
+                            <span>Get Meal Feedback</span>
+                        </button>
+                    </div>
+
+                    <div id="photoInputMethod" class="input-method-content" style="display: none;">
+                        <div class="photo-upload-area">
+                            <input type="file" id="foodPhotoInput" accept="image/*" style="display: none;"
+                                onchange="handlePhotoUpload(event)">
+                            <div id="uploadPrompt" class="upload-prompt"
+                                onclick="document.getElementById('foodPhotoInput').click()">
+                                <span class="upload-icon">📸</span>
+                                <p class="upload-text">Click to upload, drag & drop, or paste (Ctrl+V)</p>
+                                <p class="upload-hint">Supports JPG, PNG, WEBP</p>
+                            </div>
+                            <div id="photoPreview" class="photo-preview" style="display: none;">
+                                <img id="previewImage" src="" alt="Food preview">
+                                <button class="btn btn-secondary" onclick="removePhoto()" style="margin-top: 1rem;">
+                                    <span>Remove Photo</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="meal-details-grid" style="margin-top: 1rem;">
+                            <div class="form-group">
+                                <label for="mealTypePhoto">Meal Type</label>
+                                <select id="mealTypePhoto" class="input-field">
+                                    <option value="breakfast">Breakfast</option>
+                                    <option value="lunch">Lunch</option>
+                                    <option value="dinner">Dinner</option>
+                                    <option value="snack">Snack</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="portionSizePhoto">Portion Size</label>
+                                <select id="portionSizePhoto" class="input-field">
+                                    <option value="small">Small</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="large">Large</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary full-width" onclick="analyzeMealFromPhoto()" id="analyzePhotoBtn"
+                            disabled>
+                            <span>Analyze Food Photo</span>
+                        </button>
+                    </div>
+
+                    <div id="voiceInputMethod" class="input-method-content" style="display: none;">
+                        <div class="voice-recorder">
+                            <button class="voice-btn" id="voiceBtn" onclick="toggleVoiceRecording()">
+                                <span class="voice-icon">🎤</span>
+                                <span id="voiceStatus">Click to Start Recording</span>
+                            </button>
+                            <p class="voice-hint">Speak clearly about what you ate</p>
+                            <p class="voice-hint" style="font-size: 0.85rem; margin-top: 0.5rem;">
+                                Example: "I had 2 rotis, dal, rice, paneer curry, and salad"
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="meal-feedback-results card" id="mealFeedbackResults" style="display: none;">
+                    <h3>Meal Analysis</h3>
+                    <div id="mealAnalysisContent"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
